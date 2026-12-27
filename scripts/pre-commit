@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+####### REMINDER TO MYSELF #########
+## chmod +x .git/hooks/pre-commit ##
+####################################
+
+set -euo pipefail
+
+LICENSE="Zlib"
+COPYRIGHT_HOLDER="lauroro"
+COPYRIGHT_YEAR="2026"
+
+COMMENT="//"
+
+SPDX_HEADER="SPDX-License-Identifier: $LICENSE"
+SPDX_FILE_COPYRIGHT_HEADER="SPDX-FileCopyrightText: $COPYRIGHT_YEAR $COPYRIGHT_HOLDER"
+
+git diff --cached --name-only --diff-filter=ACMR -z -- 'src/' |
+while IFS= read -r -d '' FILE; do
+    [[ -f "$FILE" ]] || continue
+
+    if head -n 20 "$FILE" | grep -q "$SPDX_HEADER"; then
+        continue
+    fi
+
+    echo "Adding SPDX headers to: $FILE"
+
+    TMP=$(mktemp)
+
+    {
+        echo "$COMMENT $SPDX_FILE_COPYRIGHT_HEADER"
+        echo "$COMMENT $SPDX_HEADER"
+        echo
+        cat "$FILE"
+    } > "$TMP"
+
+    mv "$TMP" "$FILE"
+
+    git add -- "$FILE"
+done
+
+exit 0
