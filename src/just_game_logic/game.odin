@@ -151,6 +151,34 @@ loot_enemy :: proc(g: ^Game) {
 	}
 }
 
+read_line :: proc(scanner: ^bufio.Scanner) -> (line: string, ok: bool) {
+	if !bufio.scanner_scan(scanner) {
+		if err := bufio.scanner_error(scanner); err != nil {
+			fmt.eprintfln("Error occurred while reading user input: %v", err)
+		}
+		return "", false
+	}
+
+	return bufio.scanner_text(scanner), true
+}
+
+read_int :: proc(scanner: ^bufio.Scanner, prompt: string) -> (value: int, ok: bool) {
+	fmt.println(prompt)
+
+	line, read_ok := read_line(scanner)
+	if !read_ok {
+		return 0, false
+	}
+
+	parsed, parse_ok := strconv.parse_int(line)
+	if !parse_ok {
+		fmt.eprintln("Invalid number")
+		return 0, false
+	}
+
+	return parsed, true
+}
+
 Run :: proc() {
 	fmt.println("Game Start!")
 	game := Game {
@@ -182,42 +210,24 @@ Run :: proc() {
 		game_info(game)
 
 		fmt.println("\nPick action:\n  1. Attack\n  2. Use Potion")
-		if bufio.scanner_scan(&scanner) {
-			input = bufio.scanner_text(&scanner)
-		}
-		if err := bufio.scanner_error(&scanner); err != nil {
-			fmt.eprintln("Error occurred while reading user input: %v", err)
+		choice, ok := read_line(&scanner)
+		if !ok {
+			break
 		}
 
-		switch input {
+		switch choice {
 		case "1":
-			fmt.println("Type the index of the enemy you want to attack")
-			if bufio.scanner_scan(&scanner) {
-				input = bufio.scanner_text(&scanner)
-			}
-			if err := bufio.scanner_error(&scanner); err != nil {
-				fmt.eprintln("Error occurred while reading user input: %v", err)
-			}
-			if idx, ok := strconv.parse_int(input); ok {
-				attack_enemy(&game, idx)
-			} else {
-				fmt.eprintln("Error strconv")
+			idx, idx_ok := read_int(&scanner, "Type the index of the enemy you want to attack")
+			if !idx_ok {
 				return
 			}
+			attack_enemy(&game, idx)
 		case "2":
-			fmt.println("Type the index of the potion you want to use")
-			if bufio.scanner_scan(&scanner) {
-				input = bufio.scanner_text(&scanner)
-			}
-			if err := bufio.scanner_error(&scanner); err != nil {
-				fmt.eprintln("Error occurred while reading user input: %v", err)
-			}
-			if idx, ok := strconv.parse_int(input); ok {
-				use_healing_potion(&game, idx)
-			} else {
-				fmt.eprintln("Error strconv")
+			idx, idx_ok := read_int(&scanner, "Type the index of the potion you want to use")
+			if !idx_ok {
 				return
 			}
+			use_healing_potion(&game, idx)
 		case:
 			continue
 		}
