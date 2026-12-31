@@ -83,6 +83,17 @@ move_entity :: proc(e: ^Entity, dt: f32) {
 	}
 }
 
+draw_grid :: proc() {
+	grid_color := rl.Color{40, 90, 50, 255}
+
+	for x: i32 = 0; x <= SCREEN_WIDTH; x += TILE_SIZE {
+		rl.DrawLine(x, 0, x, SCREEN_HEIGHT, grid_color)
+	}
+
+	for y: i32 = 0; y <= SCREEN_HEIGHT; y += TILE_SIZE {
+		rl.DrawLine(0, y, SCREEN_WIDTH, y, grid_color)
+	}
+}
 
 Run :: proc() {
 	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "TEST RAYLIB + ODIN")
@@ -118,6 +129,9 @@ Run :: proc() {
 
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.DARKGREEN)
+
+		draw_grid()
+
 		rl.DrawRectangleV(player.position, player.size, rl.GREEN)
 		rl.DrawFPS(10, 10)
 		rl.EndDrawing()
