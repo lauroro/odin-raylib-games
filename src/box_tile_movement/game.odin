@@ -61,23 +61,25 @@ move_entity :: proc(e: ^Entity, dt: f32) {
 		return
 	}
 
-	step := MOVEMENT_SPEED * dt
-	dir_vector := direction_to_vector(e.direction)
+	dir := direction_to_vector(e.direction)
+	e.position += dir * MOVEMENT_SPEED * dt
 
-	if dir_vector.x != 0 {
-		e.position.x += dir_vector.x * step
+	if dir.x != 0 {
+		reached :=
+			(dir.x > 0 && e.position.x >= e.target_position.x) ||
+			(dir.x < 0 && e.position.x <= e.target_position.x)
 
-		if (dir_vector.x > 0 && e.position.x >= e.target_position.x) ||
-		   (dir_vector.x < 0 && e.position.x <= e.target_position.x) {
-			e.position.x = e.target_position.x
+		if reached {
+			e.position = e.target_position
 			e.moving = false
 		}
 	} else {
-		e.position.y += dir_vector.y * step
+		reached :=
+			(dir.y > 0 && e.position.y >= e.target_position.y) ||
+			(dir.y < 0 && e.position.y <= e.target_position.y)
 
-		if (dir_vector.y > 0 && e.position.y >= e.target_position.y) ||
-		   (dir_vector.y < 0 && e.position.y <= e.target_position.y) {
-			e.position.y = e.target_position.y
+		if reached {
+			e.position = e.target_position
 			e.moving = false
 		}
 	}
