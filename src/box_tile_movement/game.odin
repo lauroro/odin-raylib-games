@@ -24,7 +24,52 @@ Entity :: struct {
 	moving:          bool,
 	direction:       Direction,
 	size:            rl.Vector2,
+	color:           rl.Color,
 }
+
+Npc :: struct {
+	using entity:   Entity,
+	next_direction: Direction,
+	step_counter:   int,
+}
+
+update_npc :: proc(npc: ^Npc, dt: f32) {
+	if !npc.moving {
+		npc.next_direction = choose_next_direction(npc)
+		set_direction(&npc.entity, npc.next_direction)
+	}
+	move_entity(&npc.entity, dt)
+}
+
+choose_next_direction :: proc(npc: ^Npc) -> Direction {
+	if npc.direction == .STATIONARY {
+		npc.step_counter = 1
+		return .RIGHT
+	}
+
+	if npc.step_counter < 5 {
+		npc.step_counter += 1
+		return npc.direction
+	}
+
+	npc.step_counter = 1
+
+	switch npc.direction {
+	case .UP:
+		return .RIGHT
+	case .RIGHT:
+		return .DOWN
+	case .DOWN:
+		return .LEFT
+	case .LEFT:
+		return .UP
+	case .STATIONARY:
+		return .RIGHT
+	}
+
+	return .RIGHT
+}
+
 
 direction_to_vector :: proc(dir: Direction) -> rl.Vector2 {
 	dir_vector: rl.Vector2
@@ -109,6 +154,20 @@ Run :: proc() {
 		direction       = .STATIONARY,
 		moving          = false,
 		target_position = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2},
+		color           = rl.GREEN,
+	}
+
+	npc := Npc {
+		entity = Entity {
+			position = {120, 120},
+			target_position = {120, 120},
+			moving = false,
+			direction = .STATIONARY,
+			size = {TILE_SIZE, TILE_SIZE},
+			color = rl.GRAY,
+		},
+		next_direction = .STATIONARY,
+		step_counter = 0,
 	}
 
 	for !rl.WindowShouldClose() {
@@ -129,13 +188,19 @@ Run :: proc() {
 
 		move_entity(&player, dt)
 
+		update_npc(&npc, dt)
+
 		rl.BeginDrawing()
+
 		rl.ClearBackground(rl.DARKGREEN)
 
 		draw_grid()
 
-		rl.DrawRectangleV(player.position, player.size, rl.GREEN)
+		rl.DrawRectangleV(player.position, player.size, player.color)
+		rl.DrawRectangleV(npc.position, npc.size, npc.color)
+
 		rl.DrawFPS(10, 10)
+
 		rl.EndDrawing()
 	}
 }
